@@ -25,6 +25,7 @@ final class ReportsModel {
     var customEnd = Date()
     var statistics: RangeStatistics?
     var insights: WorkInsights?
+    var idle = IdleSummary([])
     var isLoading = true
     var isExporting = false
     var lastExportURL: URL?
@@ -68,7 +69,9 @@ final class ReportsModel {
             if !isLoading { try await Task.sleep(for: debounce) }
             let fresh = try await app.environment.analytics.statistics(range: range(app))
             let insights = try await app.environment.insights.insights(range: range(app))
+            let idle = try await app.environment.idle.periods(in: range(app))
             try Task.checkCancellation()
+            self.idle = IdleSummary(idle)
             statistics = fresh
             self.insights = insights
         } catch is CancellationError {
@@ -141,6 +144,11 @@ struct ReportsView: View {
                     priorityChart(statistics)
                 }
                 if let insights = model.insights { InsightsCard(insights: insights) }
+                if model.idle.minutes > 0 {
+                    Card("Idle", subtitle: "\(formatMinutes(model.idle.minutes)) away from the Mac in this period", systemImage: "moon.zzz") {
+                        IdleReasons(summary: model.idle)
+                    }
+                }
                 breakdownTable(statistics)
                 ReportScreenshotsCard(range: statistics.range)
             } else if model.isLoading {

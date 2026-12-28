@@ -18,25 +18,29 @@ final class TodayPlanningModel {
     var carryOverReason = ""
     var sessions: [TaskID: [WorkSession]] = [:]
     var velocity: Velocity?
+    var idle: [IdlePeriod] = []
 
     func load(_ app: AppModel, day: EpochDay) async {
         do {
             let environment = app.environment
             let recommendations = try await environment.recurring.recommendations()
             let proposal = try await environment.planning.todayPlanProposal(for: day, recommendations: recommendations)
-            let planned = try await environment.planning.tasks(on: day)
+            let onDay = try await environment.planning.tasks(on: day)
+            let planned = onDay
                 .filter(\.status.isOpen)
                 .sorted { $0.planOrder < $1.planOrder }
             let agenda = try await environment.calendar.agendas(in: day...day).first
             let result = try await environment.planning.workload(for: day)
             let plan = try await environment.planning.plan(for: day)
             let remaining = day == app.today ? try await environment.planning.remainingCapacityToday() : nil
-            let sessions = try await environment.tasks.sessions(for: planned.map(\.id))
+            let sessions = try await environment.tasks.sessions(for: onDay.map(\.id))
+            let idle = try await environment.idle.periods(in: day.value...day.value)
             let velocity = try await environment.planning.velocity(for: day)
             try Task.checkCancellation()
 
             self.sessions = sessions
             self.velocity = velocity
+            self.idle = idle
 
             self.recommendations = recommendations
             self.proposal = proposal
@@ -413,6 +417,7 @@ struct TodayPlanningSheet: View {
                     tasks: model.planned,
                     sessions: model.sessions,
                     events: model.agenda?.ganttEvents ?? [],
+                    idle: model.idle,
                     now: app.environment.timeSource.now
                 ),
             now: app.environment.timeSource.now,

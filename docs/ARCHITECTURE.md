@@ -181,6 +181,9 @@ ALTER TABLE tasks ADD COLUMN project_id TEXT REFERENCES projects(id) ON DELETE S
 -- v12  (records only; the images are files)
 screen_captures(id TEXT PK, taken_at REAL, day INT, task_id TEXT REFERENCES tasks(id) ON DELETE SET NULL,
                 file_name TEXT, byte_size INT, is_unchanged INT, deleted_at REAL, sent_at REAL)
+
+-- v13  (no task link: a task's idle time is the overlap with its sessions)
+idle_periods(id TEXT PK, started_at REAL, ended_at REAL, note TEXT)
 ```
 `day`/`planned_day` columns are `EpochDay` integers (Gregorian wall-calendar date) → stable when the time zone or calendar changes.
 Indices: `tasks(planned_day)`, `tasks(status)`, `tasks(due_at)`, `tasks(category_id)`, `tasks(updated_at)`,
@@ -319,6 +322,7 @@ home in the Daily Review.
 | 19 | Calendar inbox, meeting reminders, quiet time and pausing (v8); bulk actions in Backlog; bell at the far right of the title bar | ✅ |
 | 20 | Checklists (v9), habits (v10), projects (v11), focus sessions, global Quick Add, ⌘K search, insights, day loads, drag and drop, weekly review, appearance setting | ✅ |
 | 21 | Periodic screenshots with reports and progress email (v12); cloud backup copy with optional encryption; the "K" icon | ✅ |
+| 22 | Idle time on the Gantt, in the task details, reports and Excel (v13); `VERSION`, `CHANGELOG.md`, release script and What's New | ✅ |
 
 ## 7. Testing strategy
 

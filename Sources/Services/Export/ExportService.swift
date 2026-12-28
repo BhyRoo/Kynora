@@ -14,6 +14,7 @@ public struct ExportService: Sendable {
     private let categories: any CategoryRepository
     private let timeSource: any TimeSource
     private let settings: any SettingsProviding
+    private let idle: (any IdleRepository)?
     private let captures: @Sendable (ClosedRange<Int>) async throws -> [ReportCapture]
 
     public init(
@@ -25,7 +26,8 @@ public struct ExportService: Sendable {
         categories: any CategoryRepository,
         timeSource: any TimeSource,
         settings: any SettingsProviding,
-        captures: @escaping @Sendable (ClosedRange<Int>) async throws -> [ReportCapture] = { _ in [] }
+        captures: @escaping @Sendable (ClosedRange<Int>) async throws -> [ReportCapture] = { _ in [] },
+        idle: (any IdleRepository)? = nil
     ) {
         self.tasks = tasks
         self.sessions = sessions
@@ -36,6 +38,7 @@ public struct ExportService: Sendable {
         self.timeSource = timeSource
         self.settings = settings
         self.captures = captures
+        self.idle = idle
     }
 
     /// Collects everything a report needs in one pass.
@@ -67,6 +70,13 @@ public struct ExportService: Sendable {
             by: \.taskID
         )
 
+        // Sessions of these tasks can lie outside the range; their idle time
+        // belongs to the task's row all the same.
+        let worked = sessionsByTask.values.joined()
+        let idlePeriods = try await idle?.periods(overlapping: DateInterval(
+            start: min(start, worked.map(\.startedAt).min() ?? start), end: max(end, worked.compactMap(\.endedAt).max() ?? end)
+        )) ?? []
+
         let allCategories = try await categories.all(includeArchived: true)
         let dayPlans = try await plans.plans(in: resolved)
 
@@ -89,7 +99,8 @@ public struct ExportService: Sendable {
                 categories: allCategories,
                 now: timeSource.now
             ),
-            captures: try await captures(resolved)
+            captures: try await captures(resolved),
+            idlePeriods: idlePeriods
         )
     }
 

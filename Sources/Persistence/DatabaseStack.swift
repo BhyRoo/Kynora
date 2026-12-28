@@ -23,6 +23,7 @@ public final class DatabaseStack: Sendable {
     public let habits: HabitStore
     public let projects: ProjectStore
     public let captures: ScreenCaptureStore
+    public let idle: IdleStore
     public let writer: PersistenceWriter
 
     private init(database: SQLiteDatabase) {
@@ -42,6 +43,7 @@ public final class DatabaseStack: Sendable {
         self.habits = HabitStore(database: database)
         self.projects = ProjectStore(database: database)
         self.captures = ScreenCaptureStore(database: database)
+        self.idle = IdleStore(database: database)
         self.writer = PersistenceWriter(database: database)
     }
 
@@ -134,6 +136,8 @@ public struct PersistenceWriter: PersistenceWriting {
         delete(changes.deletedHabitIDs, from: HabitStore.table)
         delete(changes.deletedProjectIDs, from: ProjectStore.table)
         statements += try changes.captures.map(ScreenCaptureStore.upsertStatement)
+        statements += try changes.idlePeriods.map(IdleStore.upsertStatement)
+        delete(changes.deletedIdleIDs, from: IdleStore.table)
         let checks = changes.preconditions.map(Self.check)
         try await database.executeBatch(statements, verifying: checks)
     }

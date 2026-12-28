@@ -8,6 +8,7 @@ final class TaskDetailModel {
     var task: WorkTask?
     var events: [TaskEvent] = []
     var sessions: [WorkSession] = []
+    var idle: [IdleSlice] = []
     var notes: [Note] = []
     var reminders: [Reminder] = []
     var attachments: [TaskAttachment] = []
@@ -29,6 +30,7 @@ final class TaskDetailModel {
             let task = try await environment.queries.task(id: taskID)
             let events = try await environment.tasks.timeline(taskID)
             let sessions = try await environment.tasks.sessions(for: taskID)
+            let idle = try await environment.idle.slices(in: sessions)
             let notes = try await environment.tasks.notes(for: taskID)
             let reminders = await environment.reminders.pendingReminders(taskID: taskID)
             let attachments = try await environment.tasks.attachments(for: taskID)
@@ -41,6 +43,7 @@ final class TaskDetailModel {
             self.task = task
             self.events = events
             self.sessions = sessions
+            self.idle = idle
             self.notes = notes
             self.reminders = reminders
             self.attachments = attachments
@@ -118,6 +121,8 @@ struct TaskDetailView: View {
                     }
                     // Finished work is a record: read it, but reopen it to change it.
                     .disabled(isLocked)
+                    // A note about time away can be added later too.
+                    TaskIdleCard(slices: model.idle)
                     timeline
                 }
                 .padding(16)
@@ -336,6 +341,15 @@ struct TaskDetailView: View {
                     Text("\(formatMinutes(model.totalSeconds / 60)) logged")
                         .font(.caption)
                         .foregroundStyle(.secondary)
+                }
+                if !model.idle.isEmpty {
+                    let idle = IdleTime.minutes(model.idle)
+                    HStack(spacing: 12) {
+                        Label("Active \(formatMinutes(max(0, model.totalSeconds / 60 - idle)))", systemImage: "bolt")
+                        Label("Idle \(formatMinutes(idle))", systemImage: "moon.zzz")
+                    }
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
                 }
                 if model.checklist.percentDone != nil {
                     ProgressView(value: Double(percent), total: 100)

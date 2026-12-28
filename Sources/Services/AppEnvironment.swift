@@ -32,6 +32,7 @@ public final class AppEnvironment: Sendable {
     public let autoBackup: AutoBackupService
     public let cloudBackup: CloudBackupService
     public let screenshots: ScreenshotService
+    public let idle: IdleService
     public let checklists: ChecklistService
     public let habits: HabitService
     public let projects: ProjectService
@@ -49,7 +50,8 @@ public final class AppEnvironment: Sendable {
         passwords: any PasswordStoring = MemoryPasswordStore(),
         cloudHome: URL? = nil,
         grabber: any ScreenGrabbing,
-        mail: any MailSending
+        mail: any MailSending,
+        activity: any ActivityReading
     ) {
         self.stack = stack
         self.databaseURL = databaseURL
@@ -140,6 +142,11 @@ public final class AppEnvironment: Sendable {
             )
         )
         self.screenshots = screenshotService
+        let idleService = IdleService(
+            store: stack.idle, sessions: stack.sessions, plans: stack.plans, writer: stack.writer, calendar: calendarService,
+            reader: activity, reminders: scheduler, timeSource: timeSource, settings: box
+        )
+        self.idle = idleService
         self.export = ExportService(
             tasks: stack.tasks,
             sessions: stack.sessions,
@@ -149,7 +156,8 @@ public final class AppEnvironment: Sendable {
             categories: stack.categories,
             timeSource: timeSource,
             settings: box,
-            captures: { try await screenshotService.reportCaptures(in: $0) }
+            captures: { try await screenshotService.reportCaptures(in: $0) },
+            idle: stack.idle
         )
         self.overdueMonitor = OverdueMonitor(
             tasks: stack.tasks,
@@ -221,7 +229,8 @@ public final class AppEnvironment: Sendable {
             passwords: KeychainPasswordStore(),
             cloudHome: FileManager.default.homeDirectoryForCurrentUser,
             grabber: SystemScreenGrabber(),
-            mail: AppleMailSender()
+            mail: AppleMailSender(),
+            activity: SystemActivityReader()
         )
 
         if mode == .example, !DemoData.isLoaded(in: environment) {
@@ -244,7 +253,8 @@ public final class AppEnvironment: Sendable {
         notifications: any NotificationDelivering = RecordingNotificationService(),
         calendarSource: any CalendarEventSource = StaticCalendarSource(),
         grabber: any ScreenGrabbing = StaticScreenGrabber(),
-        mail: any MailSending = RecordingMailSender()
+        mail: any MailSending = RecordingMailSender(),
+        activity: any ActivityReading = ActiveReader()
     ) async throws -> AppEnvironment {
         let stack = try await DatabaseStack.inMemory()
         try await stack.settings.save(settings)
@@ -262,7 +272,8 @@ public final class AppEnvironment: Sendable {
                 .appendingPathComponent("Kynora-\(UUID().uuidString)", isDirectory: true)
                 .appendingPathComponent("Attachments", isDirectory: true),
             grabber: grabber,
-            mail: mail
+            mail: mail,
+            activity: activity
         )
     }
 

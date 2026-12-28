@@ -44,6 +44,9 @@ public enum Theme {
     /// Low-priority and otherwise unremarkable work.
     public static let neutral = Color(hex: Hex.grey)
 
+    /// Nobody at the Mac.
+    public static let idle = Color(hex: Hex.grey)
+
     /// The raw values behind the semantic colours. Categories are stored as
     /// "#RRGGBB" strings, so these are kept in the same form.
     public enum Hex {

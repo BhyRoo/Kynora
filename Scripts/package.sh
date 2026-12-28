@@ -2,7 +2,7 @@
 # Builds Kynora and assembles a runnable macOS application bundle.
 #
 # There is no Xcode on this machine, so the bundle is assembled by hand from
-# the SwiftPM product: binary, Info.plist, icon, and an ad-hoc signature (which
+# the SwiftPM product: binary, Info.plist, icon, and a signature (which
 # UserNotifications requires in order to deliver anything).
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -10,8 +10,8 @@ cd "$(dirname "$0")/.."
 CONFIG="${1:-release}"
 APP_NAME="Kynora"
 BUNDLE_ID="com.kynora.app"
-VERSION="0.3.2"
-BUILD="13"
+# The only place the version is written down: version, then build number.
+{ read -r VERSION; read -r BUILD; } < VERSION
 DEST="build/${APP_NAME}.app"
 
 echo "▸ Building (${CONFIG})…"
@@ -22,7 +22,7 @@ echo "▸ Assembling ${DEST}…"
 rm -rf "${DEST}"
 mkdir -p "${DEST}/Contents/MacOS" "${DEST}/Contents/Resources"
 cp "${BINARY}" "${DEST}/Contents/MacOS/${APP_NAME}"
-cp Resources/Kynora.icns "${DEST}/Contents/Resources/Kynora.icns"
+cp Resources/Kynora.icns CHANGELOG.md "${DEST}/Contents/Resources/"
 
 cat > "${DEST}/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
@@ -55,10 +55,18 @@ PLIST
 
 printf 'APPL????' > "${DEST}/Contents/PkgInfo"
 
-echo "▸ Signing (ad-hoc)…"
-codesign --force --deep --sign - "${DEST}" >/dev/null 2>&1 || {
-    echo "  ! Ad-hoc signing failed; notifications may not be delivered." >&2
-}
+# A fixed certificate keeps the app's identity the same across builds. With an
+# ad-hoc signature every build is a new app to macOS, which then forgets the
+# calendar, screen recording and Mail permissions.
+IDENTITY="Kynora Signing"
+IDENTITIES="$(security find-identity -p codesigning)"
+if [[ "${IDENTITIES}" == *"\"${IDENTITY}\""* ]]; then
+    echo "▸ Signing (${IDENTITY})…"
+    codesign --force --deep --sign "${IDENTITY}" "${DEST}"
+else
+    echo "▸ Signing (ad-hoc): no “${IDENTITY}” certificate, macOS will ask for permissions again after every install." >&2
+    codesign --force --deep --sign - "${DEST}"
+fi
 
 echo "▸ Done: ${DEST}"
 du -sh "${DEST}"

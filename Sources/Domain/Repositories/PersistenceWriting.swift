@@ -53,6 +53,8 @@ public struct ChangeSet: Sendable {
     public var projects: [Project] = []
     public var deletedProjectIDs: [ProjectID] = []
     public var captures: [ScreenCapture] = []
+    public var idlePeriods: [IdlePeriod] = []
+    public var deletedIdleIDs: [IdlePeriodID] = []
     /// Verified inside the transaction, after the writes above.
     public var preconditions: [WritePrecondition]
 
@@ -86,6 +88,7 @@ public struct ChangeSet: Sendable {
             && clearRemindersFor.isEmpty && deletedTaskIDs.isEmpty
             && checklist.isEmpty && deletedChecklistIDs.isEmpty && habits.isEmpty && deletedHabitIDs.isEmpty
             && habitChecks.isEmpty && removedHabitChecks.isEmpty && projects.isEmpty && deletedProjectIDs.isEmpty && captures.isEmpty
+            && idlePeriods.isEmpty && deletedIdleIDs.isEmpty
     }
 
     /// Adds a lifecycle mutation together with the session bookkeeping it
@@ -129,6 +132,8 @@ public struct ChangeSet: Sendable {
         projects += other.projects
         deletedProjectIDs += other.deletedProjectIDs
         captures += other.captures
+        idlePeriods += other.idlePeriods
+        deletedIdleIDs += other.deletedIdleIDs
         preconditions += other.preconditions
     }
 }

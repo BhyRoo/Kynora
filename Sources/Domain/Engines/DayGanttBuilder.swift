@@ -11,6 +11,15 @@ public struct GanttRow: Identifiable, Hashable, Sendable {
     public enum Subject: Hashable, Sendable {
         case task(WorkTask)
         case event(CalendarEvent)
+        /// Time away from the Mac while none of the charted tasks ran.
+        case idle
+    }
+
+    /// Time away from the Mac, in minutes from midnight on the charted day.
+    public struct IdleSpan: Hashable, Sendable {
+        public var period: IdlePeriod
+        public var start: Int
+        public var end: Int
     }
 
     /// One stretch of real work, in minutes from midnight on the charted day.
@@ -32,15 +41,21 @@ public struct GanttRow: Identifiable, Hashable, Sendable {
     public var actualMinutes: Int
     /// The planned slot overlaps another open task or a meeting.
     public var hasConflict: Bool
+    /// The parts of the actual work without anyone at the Mac.
+    public var idle: [IdleSpan] = []
 
     public var id: String {
         switch subject {
         case let .task(task): "task:\(task.id.rawValue)"
         case let .event(event): "event:\(event.id)"
+        case .idle: "idle"
         }
     }
 
     public var task: WorkTask? { if case let .task(task) = subject { task } else { nil } }
+
+    /// Idle on the charted day.
+    public var idleMinutes: Int { idle.reduce(0) { $0 + $1.end - $1.start } }
 
     public var isCompleted: Bool { task?.status == .completed }
 
@@ -61,8 +76,8 @@ public struct GanttRow: Identifiable, Hashable, Sendable {
 
     /// Earliest and latest minute this row draws anything at.
     public var extent: Range<Int>? {
-        let starts = [planned?.lowerBound].compactMap { $0 } + actual.map(\.start)
-        let ends = [planned?.upperBound].compactMap { $0 } + actual.map(\.end)
+        let starts = [planned?.lowerBound].compactMap { $0 } + actual.map(\.start) + idle.map(\.start)
+        let ends = [planned?.upperBound].compactMap { $0 } + actual.map(\.end) + idle.map(\.end)
         guard let lower = starts.min(), let upper = ends.max() else { return nil }
         return lower..<max(upper, lower + 1)
     }
@@ -83,11 +98,14 @@ public struct DayGanttBuilder: Sendable {
     ///   - tasks: Tasks planned for `day`, in plan order.
     ///   - sessions: Every work session of those tasks, keyed by task.
     ///   - events: Meetings for the day with their minutes (already clipped).
+    ///   - idle: Time away from the Mac; the part outside every session in
+    ///     `sessions` gets a row of its own at the end.
     public func rows(
         day: EpochDay,
         tasks: [WorkTask],
         sessions: [TaskID: [WorkSession]],
         events: [(event: CalendarEvent, start: Int, end: Int)] = [],
+        idle: [IdlePeriod] = [],
         now: Date
     ) -> [GanttRow] {
         let dayStart = calendar.date(from: day)
@@ -97,6 +115,11 @@ public struct DayGanttBuilder: Sendable {
             if date <= dayStart { return 0 }
             if date >= nextDayStart { return 24 * 60 }
             return calendar.minutesFromMidnight(date)
+        }
+
+        func spans(_ slices: [IdleSlice]) -> [GanttRow.IdleSpan] {
+            slices.filter { $0.interval.start < nextDayStart && $0.interval.end > dayStart }
+                .map { GanttRow.IdleSpan(period: $0.period, start: minutes($0.interval.start), end: minutes($0.interval.end)) }
         }
 
         var rows: [GanttRow] = tasks.filter { $0.status != .cancelled }.map { task in
@@ -122,7 +145,8 @@ public struct DayGanttBuilder: Sendable {
                 actual: segments,
                 plannedMinutes: task.plannedMinutes(default: defaultEstimateMinutes),
                 actualMinutes: worked,
-                hasConflict: false
+                hasConflict: false,
+                idle: spans(IdleTime.slices(idle, in: taskSessions, now: now))
             )
         }
         rows += events.map { item in
@@ -142,6 +166,7 @@ public struct DayGanttBuilder: Sendable {
             switch row.subject {
             case let .task(task): guard task.status.isOpen else { return nil }
             case let .event(event): guard event.blocksTime else { return nil }
+            case .idle: return nil
             }
             return (row.id, planned.lowerBound, planned.upperBound)
         }
@@ -152,7 +177,7 @@ public struct DayGanttBuilder: Sendable {
 
         // Timed rows in start order; rows with no plan (worked on without a
         // set time, or not started) follow in plan order.
-        return rows.enumerated()
+        let sorted = rows.enumerated()
             .sorted { lhs, rhs in
                 let left = lhs.element.planned?.lowerBound ?? lhs.element.actual.first?.start
                 let right = rhs.element.planned?.lowerBound ?? rhs.element.actual.first?.start
@@ -164,6 +189,15 @@ public struct DayGanttBuilder: Sendable {
                 }
             }
             .map(\.element)
+
+        let worked = sessions.values.joined().map { DateInterval(start: $0.startedAt, end: max($0.startedAt, $0.endedAt ?? now)) }
+        let unattended = spans(idle.sorted { $0.startedAt < $1.startedAt }.flatMap { period in
+            IdleTime.subtracting(worked, from: period.interval).filter { $0.duration >= 60 }.map { IdleSlice(period: period, interval: $0) }
+        })
+        guard !unattended.isEmpty else { return sorted }
+        return sorted + [GanttRow(
+            subject: .idle, planned: nil, actual: [], plannedMinutes: 0, actualMinutes: 0, hasConflict: false, idle: unattended
+        )]
     }
 }
 

@@ -1,0 +1,44 @@
+PANDUAN PASANG KYNORA
+Track Your Day. Grow Every Day.
+
+
+SYARAT
+- Mac dengan chip Apple (M1 atau lebih baru). Mac Intel belum didukung.
+- macOS 15 atau lebih baru.
+Cek keduanya di menu Apple > About This Mac.
+
+
+MEMASANG
+1. Seret Kynora ke folder Applications di jendela ini.
+2. Buka Kynora dari folder Applications. macOS akan menampilkan peringatan
+   bahwa app ini tidak bisa diverifikasi. Pilih "Done", jangan pilih
+   "Move to Trash".
+3. Buka System Settings > Privacy & Security, gulir ke bawah ke bagian
+   Security, lalu klik "Open Anyway" di samping nama Kynora.
+4. Konfirmasi dengan password Mac atau Touch ID. Setelah itu Kynora bisa
+   dibuka seperti biasa.
+
+Peringatan ini muncul karena Kynora belum didaftarkan ke Apple. Pasang hanya
+file yang Anda terima langsung dari pembuatnya.
+
+Tombol "Open Anyway" tidak ada? Coba buka Kynora sekali lagi, lalu lihat lagi
+halaman tadi. Di Mac kantor, tombol ini bisa dinonaktifkan oleh IT.
+
+
+IZIN YANG DIMINTA
+- Notifikasi: untuk pengingat task dan rencana harian.
+- Kalender: untuk menampilkan meeting di samping task. Pilih
+  "Allow Full Access". Kynora hanya membaca, tidak mengubah kalender.
+- Rekam layar dan Mail: hanya diminta kalau Anda menyalakan fitur screenshot
+  atau ringkasan email. Keduanya mati sejak awal.
+
+
+DATA ANDA
+- Semua data tersimpan di Mac Anda sendiri dan tidak dibagikan ke anggota tim.
+- Backup otomatis bisa dinyalakan di Settings.
+
+
+MEMPERBARUI
+1. Tutup Kynora dengan Command-Q.
+2. Seret versi baru ke Applications, lalu pilih "Replace". Data tetap aman.
+3. Kalau peringatan muncul lagi, ulangi langkah 3 dan 4 di atas.

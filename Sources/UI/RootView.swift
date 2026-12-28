@@ -45,6 +45,9 @@ public struct RootView: View {
                 Text("Kynora").font(.headline).padding(.horizontal, 6)
             }
         }
+        .sheet(item: $router.idleNote) { period in
+            IdleNoteEditor(period: period) { app.router.idleNote = nil }.environment(app).tint(Theme.accent)
+        }
         .sheet(isPresented: $router.isSearchPresented) {
             SearchPalette().environment(app).tint(Theme.accent)
         }

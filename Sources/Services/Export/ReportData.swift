@@ -64,6 +64,8 @@ public struct ReportData: Sendable {
     public let plans: [EpochDay: DailyPlan]
     public let statistics: RangeStatistics
     public let captures: [ReportCapture]
+    /// Covers the range and every session in `sessionsByTask`.
+    public let idlePeriods: [IdlePeriod]
 
     public init(
         range: ClosedRange<Int>,
@@ -78,7 +80,8 @@ public struct ReportData: Sendable {
         categories: [CategoryID: TaskCategory],
         plans: [EpochDay: DailyPlan],
         statistics: RangeStatistics,
-        captures: [ReportCapture] = []
+        captures: [ReportCapture] = [],
+        idlePeriods: [IdlePeriod] = []
     ) {
         self.range = range
         self.rangeTitle = rangeTitle
@@ -93,10 +96,21 @@ public struct ReportData: Sendable {
         self.plans = plans
         self.statistics = statistics
         self.captures = captures
+        self.idlePeriods = idlePeriods
     }
 
     public func actualMinutes(for task: WorkTask) -> Int {
         (sessionsByTask[task.id] ?? []).reduce(0) { $0 + $1.seconds(now: generatedAt) / 60 }
+    }
+
+    /// The part of the actual time without anyone at the Mac.
+    public func idleMinutes(for task: WorkTask) -> Int {
+        IdleTime.minutes(IdleTime.slices(idlePeriods, in: sessionsByTask[task.id] ?? [], now: generatedAt))
+    }
+
+    /// Idle periods of the reported days themselves.
+    public var idleInRange: [IdlePeriod] {
+        idlePeriods.filter { range.contains(calendar.epochDay(for: $0.startedAt).value) }
     }
 
     /// Days on which real work happened for a task — used to draw the actual bar.

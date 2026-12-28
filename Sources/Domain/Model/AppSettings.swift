@@ -101,6 +101,8 @@ public struct AppSettings: Hashable, Codable, Sendable {
     public var cloudBackup = CloudBackupPreferences()
     /// Periodic screenshots of work in progress.
     public var screenshots = ScreenshotPreferences()
+    /// Time without anyone at the Mac.
+    public var idle = IdlePreferences()
 
     /// Allowed range for `maxRunningTasks`.
     public static let runningTaskLimitRange = 1...5
@@ -274,6 +276,7 @@ public struct AppSettings: Hashable, Codable, Sendable {
         backup = try container.decodeIfPresent(BackupPreferences.self, forKey: .backup) ?? fallback.backup
         cloudBackup = try container.decodeIfPresent(CloudBackupPreferences.self, forKey: .cloudBackup) ?? fallback.cloudBackup
         screenshots = try container.decodeIfPresent(ScreenshotPreferences.self, forKey: .screenshots) ?? fallback.screenshots
+        idle = try container.decodeIfPresent(IdlePreferences.self, forKey: .idle) ?? fallback.idle
     }
 
     /// Written by hand for one reason: an absent shortcut must be saved as
@@ -331,6 +334,7 @@ public struct AppSettings: Hashable, Codable, Sendable {
         try container.encode(backup, forKey: .backup)
         try container.encode(cloudBackup, forKey: .cloudBackup)
         try container.encode(screenshots, forKey: .screenshots)
+        try container.encode(idle, forKey: .idle)
     }
 
     private enum LegacyKeys: String, CodingKey { case dailyReviewMinutes }
@@ -338,7 +342,7 @@ public struct AppSettings: Hashable, Codable, Sendable {
     private enum CodingKeys: String, CodingKey {
         case workdayStartMinutes, workdayEndMinutes, defaultEstimateMinutes, maxCriticalTasksPerDay, maxHighPriorityTasksPerDay, workingWeekdays, notificationsEnabled, taskStartRemindersEnabled, deadlineRemindersEnabled, overdueRemindersEnabled, morningPlanningReminderEnabled, dailyReviewReminderEnabled, deadlineLeadMinutes, recommendationMinimumOccurrences, recommendationConfidence, recommendationWindowDays, recurringGenerationHorizonDays, showsMenuBarExtra, keepsRunningWhenWindowClosed, maxRunningTasks, calendarSyncEnabled, hiddenCalendarIDs
         case planningLeadMinutes, planningRepeatMinutes, planningMaxRepeats, startLeadMinutes, startLeadHighMinutes, startLeadCriticalMinutes, missedStartRemindersEnabled, missedStartDelayMinutes, missedStartRepeatMinutes, overEstimateRemindersEnabled, overEstimateDelayMinutes, snoozeMinutes, startsHiddenAtLogin, backup
-        case reviewLeadMinutes, meetingRemindersEnabled, meetingLeadMinutes, incomingEventsNotify, incomingMergeMinutes, leftRunningRemindersEnabled, leftRunningDelayMinutes, quietOutsideWorkingHours, pause, quickAddHotKey, focusMinutes, focusBreakMinutes, appearance, cloudBackup, screenshots
+        case reviewLeadMinutes, meetingRemindersEnabled, meetingLeadMinutes, incomingEventsNotify, incomingMergeMinutes, leftRunningRemindersEnabled, leftRunningDelayMinutes, quietOutsideWorkingHours, pause, quickAddHotKey, focusMinutes, focusBreakMinutes, appearance, cloudBackup, screenshots, idle
     }
 
     public static let `default` = AppSettings()
