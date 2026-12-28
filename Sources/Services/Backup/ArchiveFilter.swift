@@ -16,6 +16,7 @@ extension BackupService.Archive {
             copy.notes = notes.filter { $0.day >= firstDay }
             copy.plans = plans.filter { $0.day >= firstDay }
             copy.habitChecks = habitChecks.filter { $0.day >= firstDay }
+            copy.idlePeriods = idlePeriods.filter { $0.endedAt >= first }
         }
         let kept = Set(copy.tasks.map(\.id))
         copy.sessions = sessions.filter { kept.contains($0.taskID) }

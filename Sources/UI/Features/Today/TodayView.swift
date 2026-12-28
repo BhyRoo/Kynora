@@ -17,6 +17,7 @@ final class TodayModel {
     var actualMinutes: [TaskID: Int] = [:]
     var sessions: [TaskID: [WorkSession]] = [:]
     var velocity: Velocity?
+    var idle: [IdlePeriod] = []
     var running: [(task: WorkTask, session: WorkSession)] = []
     var isLoaded = false
     var searchText = ""
@@ -39,6 +40,7 @@ final class TodayModel {
                 : try await environment.planning.todayPlanProposal(for: day)
 
             let velocity = try await environment.planning.velocity(for: day)
+            let idle = try await environment.idle.periods(in: day.value...day.value)
             let now = environment.timeSource.now
             let sessionsByTask = try await environment.tasks.sessions(for: tasks.map(\.id))
             var minutes: [TaskID: Int] = [:]
@@ -58,6 +60,7 @@ final class TodayModel {
             actualMinutes = minutes
             sessions = sessionsByTask
             self.velocity = velocity
+            self.idle = idle
             isLoaded = true
         } catch is CancellationError {
             return
@@ -176,6 +179,7 @@ struct TodayView: View {
                 tasks: model.filtered(),
                 sessions: model.sessions,
                 events: model.agenda?.ganttEvents ?? [],
+                idle: model.idle,
                 now: app.environment.timeSource.now
             )
     }
@@ -211,6 +215,7 @@ struct TodayView: View {
         case .plan:
             PlanProgressCard(rows: ganttRows, workload: model.workload, velocity: model.velocity)
             taskList
+            if !model.idle.isEmpty { TodayIdleCard(periods: model.idle) }
         case .gantt:
             Card(
                 "Today's Gantt",

@@ -34,11 +34,35 @@ public struct ReportWorkbookBuilder: Sendable {
     public func build() -> Workbook {
         Workbook(
             sheets: [taskSummarySheet(), workLogSheet(), productivitySheet(), ganttSheet()]
+                + (data.idleInRange.isEmpty ? [] : [idleSheet()])
                 + (data.captures.isEmpty ? [] : [screenshotSheet()]),
             title: "\(data.rangeTitle) — Kynora",
             creator: "Kynora",
             calendar: data.calendar
         )
+    }
+
+    // MARK: - Idle (only when there is any)
+
+    private func idleSheet() -> Worksheet {
+        var sheet = Worksheet(name: "Idle")
+        sheet.showGridlines = false
+        appendTitle(to: &sheet, title: "Idle", columns: 5)
+        sheet.append(["From", "To", "Duration (min)", "Task", "Note"].map { .text($0, style: ReportStyles.header) })
+        for period in data.idleInRange {
+            let running = data.tasks.filter { !IdleTime.slices([period], in: data.sessionsByTask[$0.id] ?? [], now: data.generatedAt).isEmpty }
+            sheet.append([
+                .date(period.startedAt, style: ReportStyles.dateTime), .date(period.endedAt, style: ReportStyles.dateTime),
+                .number(period.minutes, style: ReportStyles.number),
+                .text(running.map(\.title).joined(separator: ", "), style: ReportStyles.cellWrapped),
+                .text(period.note ?? "", style: ReportStyles.cellWrapped),
+            ])
+        }
+        sheet.columnWidths = [
+            ColumnWidth(firstColumn: 0, lastColumn: 1, width: 18), ColumnWidth(firstColumn: 2, lastColumn: 2, width: 15),
+            ColumnWidth(firstColumn: 3, lastColumn: 3, width: 42), ColumnWidth(firstColumn: 4, lastColumn: 4, width: 36),
+        ]
+        return sheet
     }
 
     // MARK: - Screenshots (only when there are any)
@@ -74,7 +98,7 @@ public struct ReportWorkbookBuilder: Sendable {
         let headers = [
             "Task ID", "Task Name", "Category", "Priority", "Status",
             "Planned Start", "Planned End", "Actual Start", "Actual End",
-            "Estimated (min)", "Actual (min)", "Completion %", "Notes",
+            "Estimated (min)", "Actual (min)", "Idle (min)", "Completion %", "Notes",
         ]
         appendTitle(to: &sheet, title: "Task Summary", columns: headers.count)
         let headerRow = sheet.rows.count
@@ -105,6 +129,7 @@ public struct ReportWorkbookBuilder: Sendable {
                 dateCell(actualEnd),
                 numberCell(task.estimatedMinutes),
                 numberCell(data.actualMinutes(for: task)),
+                numberCell(data.idleMinutes(for: task)),
                 .number(completionPercent(of: task), style: ReportStyles.percent),
                 .text(notesSummary(for: task), style: ReportStyles.cellWrapped),
             ])
@@ -116,8 +141,8 @@ public struct ReportWorkbookBuilder: Sendable {
             ColumnWidth(firstColumn: 2, lastColumn: 2, width: 16),
             ColumnWidth(firstColumn: 3, lastColumn: 4, width: 12),
             ColumnWidth(firstColumn: 5, lastColumn: 8, width: 17),
-            ColumnWidth(firstColumn: 9, lastColumn: 11, width: 13),
-            ColumnWidth(firstColumn: 12, lastColumn: 12, width: 48),
+            ColumnWidth(firstColumn: 9, lastColumn: 12, width: 13),
+            ColumnWidth(firstColumn: 13, lastColumn: 13, width: 48),
         ]
         sheet.freezeAt = (row: headerRow + 1, column: 2)
 
@@ -125,7 +150,7 @@ public struct ReportWorkbookBuilder: Sendable {
         sheet.autoFilter = CellRange(firstRow: headerRow, firstColumn: 0, lastRow: lastRow, lastColumn: headers.count - 1)
         sheet.conditionalFormats = [
             ConditionalFormat(
-                range: CellRange(firstRow: headerRow + 1, firstColumn: 11, lastRow: lastRow, lastColumn: 11),
+                range: CellRange(firstRow: headerRow + 1, firstColumn: 12, lastRow: lastRow, lastColumn: 12),
                 rule: .dataBar(colorARGB: "FF63C384")
             ),
             ConditionalFormat(
@@ -258,6 +283,7 @@ public struct ReportWorkbookBuilder: Sendable {
             ("Completion rate", .number(round(statistics.completionRate * 100), style: ReportStyles.percent)),
             ("Estimated time (min)", .number(estimated, style: ReportStyles.number)),
             ("Actual time (min)", .number(actual, style: ReportStyles.number)),
+            ("Idle time (min)", .number(IdleSummary(data.idleInRange).minutes, style: ReportStyles.number)),
             (
                 "Estimate accuracy",
                 estimated > 0

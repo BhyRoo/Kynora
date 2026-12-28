@@ -8,7 +8,7 @@ extension DatabaseStack {
         var tables = [
             "checklist_items", "habit_checks", "habits", "screen_captures", "attachments", "reminders", "daily_plan_items", "daily_plans", "notes", "task_events",
             "work_sessions", "tasks", "projects", "recurrence_templates", "recommendation_decisions",
-            "calendar_events_seen", "calendars_known",
+            "calendar_events_seen", "calendars_known", "idle_periods",
         ]
         if scope == .everything { tables += ["categories", "settings"] }
         var statements = tables.map { Statement("DELETE FROM \($0);", []) }

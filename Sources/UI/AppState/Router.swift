@@ -30,6 +30,8 @@ public final class Router {
     /// The day Quick Add starts on, when it was opened for a calendar day.
     public var quickAddDay: EpochDay?
 
+    /// The idle period a notification asked about.
+    public var idleNote: IdlePeriod?
     /// The bell's list is open.
     public var isAttentionPresented = false
     /// The one-time offer (open at login, automatic backup).

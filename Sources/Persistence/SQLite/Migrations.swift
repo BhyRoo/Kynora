@@ -50,7 +50,7 @@ public struct Migrator: Sendable {
         return latestVersion
     }
 
-    public static let all: [Migration] = [v1, v2, v3, v4, v5, v6, v7, v8, v9, v10, v11, v12]
+    public static let all: [Migration] = [v1, v2, v3, v4, v5, v6, v7, v8, v9, v10, v11, v12, v13]
 
     static let v1 = Migration(version: 1, name: "initial-schema", sql: """
     CREATE TABLE categories (
@@ -321,5 +321,16 @@ extension Migrator {
     );
     CREATE INDEX idx_captures_day ON screen_captures(day);
     CREATE INDEX idx_captures_task ON screen_captures(task_id) WHERE task_id IS NOT NULL;
+    """)
+
+    /// Time without anyone at the Mac. No link to a task: see `IdlePeriod`.
+    static let v13 = Migration(version: 13, name: "idle-periods", sql: """
+    CREATE TABLE idle_periods (
+        id TEXT PRIMARY KEY,
+        started_at REAL NOT NULL,
+        ended_at REAL NOT NULL,
+        note TEXT
+    );
+    CREATE INDEX idx_idle_started ON idle_periods(started_at);
     """)
 }

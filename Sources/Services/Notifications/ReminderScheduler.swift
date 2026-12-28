@@ -414,6 +414,17 @@ public struct ReminderScheduler: ReminderPlanning, OverdueNotifying {
         )])
     }
 
+    /// Asks what the time away was for. One at a time: a newer one replaces it.
+    func notifyIdle(minutes: Int) async {
+        let current = settings.current
+        guard current.notificationsEnabled, (current.pause?.until ?? .distantPast) <= timeSource.now else { return }
+        await delivery.schedule([NotificationRequest(
+            identifier: "idle", title: "Welcome back",
+            body: "You were idle for \(minutes >= 60 ? "\(minutes / 60)h \(minutes % 60)m" : "\(minutes)m"). Add a note about it?",
+            fireAt: timeSource.now, isTimeSensitive: false, taskID: nil, category: .idle, isImmediate: true
+        )])
+    }
+
     func notifyFailure(id: String, title: String, message: String) async {
         guard settings.current.notificationsEnabled else { return }
         await delivery.schedule([NotificationRequest(

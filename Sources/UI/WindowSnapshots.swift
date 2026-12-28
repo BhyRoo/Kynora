@@ -64,6 +64,20 @@ public enum WindowSnapshots {
             app.selectedTaskID = nil
         }
 
+        let today = app.today.value
+        if let idle = try? await app.environment.idle.periods(in: today...today).last {
+            await captureView(IdleNoteEditor(period: idle) {}.environment(app).tint(Theme.accent), named: "idle-note", into: directory)
+        }
+        await captureView(TodayIdleCard(periods: (try? await app.environment.idle.periods(in: (today - 7)...today)) ?? [])
+            .environment(app).padding().frame(width: 700), named: "idle-card", into: directory)
+        if let text = try? String(contentsOfFile: "CHANGELOG.md", encoding: .utf8) {
+            await captureView(WhatsNewView(changelog: Changelog(markdown: text)).tint(Theme.accent), named: "whats-new", into: directory)
+        }
+        await captureView(
+            Form { IdleSettingsSection(preferences: .constant(app.settings.idle)) }.formStyle(.grouped).frame(width: 640, height: 560),
+            named: "settings-idle", into: directory
+        )
+
         app.openPlanning()
         try? await Task.sleep(for: .milliseconds(1_200))
         capture(named: "today-planning", into: directory, preferringSheet: true)
@@ -122,7 +136,9 @@ public enum WindowSnapshots {
         capture(named: "quick-add", into: directory, preferringSheet: true)
 
         print("Snapshots written to \(directory.path)")
-        NSApp.terminate(nil)
+        // Not `terminate`: macOS keeps an app open while a sheet is up. Nothing
+        // here needs saving.
+        exit(0)
     }
 
     @MainActor

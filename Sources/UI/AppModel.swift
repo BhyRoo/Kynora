@@ -202,6 +202,13 @@ public final class AppModel {
         background = [
             Task { await clock.run() },
             Task { [weak self] in
+                while !Task.isCancelled {
+                    guard let self else { return }
+                    if await environment.idle.check() { dataVersion += 1 }
+                    try? await Task.sleep(for: .seconds(15))
+                }
+            },
+            Task { [weak self] in
                 var day = self?.today
                 while !Task.isCancelled {
                     guard let self else { return }
@@ -215,7 +222,7 @@ public final class AppModel {
                     await environment.runAutomaticBackupIfDue()
                     // Shown before the first image is taken.
                     await refreshScreenshotState()
-                    if await environment.screenshots.runIfDue(isOnBreak: isOnBreak) { dataVersion += 1 }
+                    if await environment.screenshots.runIfDue(isOnBreak: await isAway()) { dataVersion += 1 }
                     await environment.screenshots.sendSummaryIfDue()
                     try? await Task.sleep(for: .seconds(30))
                 }
@@ -244,6 +251,12 @@ public final class AppModel {
         ]
     }
 
+    /// No screenshots on a break or with nobody at the Mac.
+    private func isAway() async -> Bool {
+        if isOnBreak { return true }
+        return await environment.idle.isIdle
+    }
+
     private var isOnBreak: Bool {
         if case .onBreak = focus.session?.phase(at: environment.timeSource.now) { return true }
         return false
@@ -251,7 +264,7 @@ public final class AppModel {
 
     public func refreshScreenshotState() async {
         var state = await environment.screenshots.state()
-        if state == .recording, isOnBreak { state = .waiting }
+        if state == .recording, await isAway() { state = .waiting }
         if state != screenshotState { screenshotState = state }
     }
 
@@ -301,6 +314,8 @@ public final class AppModel {
             if let eventID = response.eventID, let event = await event(eventID), let link = MeetingLink.find(in: event) {
                 NSWorkspace.shared.open(link)
             }
+        case .addNote:
+            await askAboutIdle()
         case .keepGoing:
             break
         case nil:
@@ -308,11 +323,17 @@ public final class AppModel {
         }
     }
 
+    private func askAboutIdle() async {
+        windowActivator.show()
+        router.idleNote = try? await environment.idle.latestWithoutNote()
+    }
+
     private func open(_ response: NotificationResponse) async {
         windowActivator.show()
         switch response.category {
         case .planning: openPlanning()
         case .review: isReviewPresented = true
+        case .idle: await askAboutIdle()
         case .digest, .incoming: router.isAttentionPresented = true
         case .meeting, .meetingWithoutLink:
             if let eventID = response.eventID, let event = await event(eventID) { showUpcoming(calendar.epochDay(for: event.start)) }

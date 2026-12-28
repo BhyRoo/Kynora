@@ -26,6 +26,8 @@ struct GanttChartView: View {
     /// the bottom, and rows scroll inside when there are more than fit.
     var fillsHeight = false
     var onSelect: (TaskID) -> Void
+    /// The idle span whose note is open: a period can show on several rows.
+    @ViewState private var editing: String?
 
     private static let rowHeight: CGFloat = 38
     private static let headerHeight: CGFloat = 22
@@ -182,6 +184,7 @@ struct GanttChartView: View {
                                 .background(Theme.accent.opacity(0.18), in: Capsule())
                         }
                         Text(progressText(row))
+                        if row.idleMinutes > 0 { Text("\(formatMinutes(row.idleMinutes)) idle") }
                         if let variance = row.varianceMinutes {
                             Text(varianceText(variance))
                                 .foregroundStyle(variance <= 0 ? Theme.success : Theme.danger)
@@ -209,6 +212,20 @@ struct GanttChartView: View {
                 }
                 Spacer(minLength: 4)
                 Text(formatMinutes(row.plannedMinutes))
+                    .font(.system(size: 10).monospacedDigit())
+                    .foregroundStyle(.secondary)
+                    .padding(.trailing, 8)
+            }
+            .accessibilityElement(children: .combine)
+        case .idle:
+            HStack(spacing: 6) {
+                Image(systemName: "moon.zzz").font(.system(size: 11)).foregroundStyle(.secondary).frame(width: 14)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text("Idle").font(.caption)
+                    Text("No task running").font(.system(size: 10)).foregroundStyle(.secondary)
+                }
+                Spacer(minLength: 4)
+                Text(formatMinutes(row.idleMinutes))
                     .font(.system(size: 10).monospacedDigit())
                     .foregroundStyle(.secondary)
                     .padding(.trailing, 8)
@@ -264,6 +281,7 @@ struct GanttChartView: View {
                         .help("Worked \(minutesText(segment.start))–\(segment.isRunning ? String(localized: "now") : minutesText(segment.end))")
                 }
             }
+            ForEach(row.idle, id: \.self) { span in idleBar(span, row: row, range: range, width: width) }
             if row.isCompleted, let last = row.actual.last, let end = x(last.end, range: range, width: width) {
                 Image(systemName: "checkmark.circle.fill")
                     .font(.system(size: 11))
@@ -276,6 +294,29 @@ struct GanttChartView: View {
         .frame(width: width, height: Self.rowHeight, alignment: .topLeading)
         .contentShape(Rectangle())
         .onTapGesture { if let task = row.task { onSelect(task.id) } }
+    }
+
+    /// Grey over the actual bar. Click it to say what it was.
+    @ViewBuilder
+    private func idleBar(_ span: GanttRow.IdleSpan, row: GanttRow, range: Range<Int>, width: CGFloat) -> some View {
+        if let start = x(span.start, range: range, width: width), let end = x(span.end, range: range, width: width) {
+            let key = "\(row.id)|\(span.period.id.rawValue)|\(span.start)"
+            let note = span.period.note ?? String(localized: "no note yet, click to add one")
+            Button { editing = key } label: {
+                IdleStripes()
+                    .frame(width: max(4, end - start), height: 10)
+                    // Easier to hit than ten points.
+                    .frame(height: 18)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .popover(isPresented: Binding(get: { editing == key }, set: { if !$0, editing == key { editing = nil } })) {
+                IdleNoteEditor(period: span.period) { editing = nil }
+            }
+            .help("Idle \(minutesText(span.start))–\(minutesText(span.end)) (\(formatMinutes(span.end - span.start))): \(note)")
+            .accessibilityLabel("Idle \(minutesText(span.start)) to \(minutesText(span.end)), \(note)")
+            .offset(x: start, y: row.subject == .idle ? 10 : 18)
+        }
     }
 
     private func grid(range: Range<Int>, width: CGFloat) -> some View {
@@ -308,6 +349,11 @@ struct GanttChartView: View {
                 Text("Actual")
             } icon: {
                 RoundedRectangle(cornerRadius: 3).fill(Theme.accent).frame(width: 18, height: 6)
+            }
+            Label {
+                Text("Idle")
+            } icon: {
+                IdleStripes().frame(width: 18, height: 6)
             }
             Label("Faster than plan", systemImage: "checkmark.circle.fill").foregroundStyle(Theme.success)
             Label("Overlap", systemImage: "exclamationmark.triangle.fill").foregroundStyle(Theme.warning)
@@ -342,6 +388,7 @@ struct GanttChartView: View {
         switch row.subject {
         case let .task(task): task.priority.color
         case let .event(event): Color(hex: event.calendarColorHex)
+        case .idle: Theme.idle
         }
     }
 
@@ -397,6 +444,22 @@ struct GanttChartView: View {
 
     private func minutesText(_ minutes: Int) -> String {
         String(format: "%02d:%02d", (minutes / 60) % 24, minutes % 60)
+    }
+}
+
+/// Grey with diagonal lines, so it is not taken for a low-priority task.
+struct IdleStripes: View {
+    var body: some View {
+        Canvas { context, size in
+            context.fill(Path(CGRect(origin: .zero, size: size)), with: .color(Theme.idle))
+            var lines = Path()
+            for x in stride(from: -size.height, to: size.width, by: 5) {
+                lines.move(to: CGPoint(x: x, y: size.height))
+                lines.addLine(to: CGPoint(x: x + size.height, y: 0))
+            }
+            context.stroke(lines, with: .color(.white.opacity(0.45)), lineWidth: 1)
+        }
+        .clipShape(RoundedRectangle(cornerRadius: 3))
     }
 }
 

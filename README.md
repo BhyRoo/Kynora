@@ -62,11 +62,12 @@ Kynora lives in the Dock *and* the menu bar: closing the window leaves it runnin
 | **Bell** | At the far right of the title bar on every page: task reminders, work still to plan today and events new in your calendars, with Start, Snooze, Tomorrow or Plan right there. The number is what you have not seen yet. |
 | **Automatic backup** | Off until you turn it on. Daily or weekly copies on this Mac, attachments included, kept as long as you choose. |
 | **Cloud copy** | Optional extra copy in iCloud Drive, Google Drive, OneDrive or any folder: everything or only the parts you choose, with an optional password. |
+| **Idle time** | No keyboard or mouse for 5 minutes, a locked screen, the screen saver or sleep shows as grey on the running task in the Gantt. Click it to note what it was, or that you were working after all. Totals per note in Today, Reports and Excel. Task time is never cut, accepted meetings are left out, and Kynora only sees how long ago the last input was. |
 | **Screenshots** | Optional and off by default: a small screenshot every few minutes *while a task is running*, kept with that task and in reports. The menu bar always shows when it records; you can pause, delete, and leave out apps. An optional progress summary can go out through Mail. |
 | **Daily review** | What finished, what slipped and why, planned vs actual time, and one click to carry the rest into tomorrow with its history intact. |
 | **Weekly review** | Last week in numbers, work that keeps slipping, and a start on the next week. |
 | **Analytics & insights** | Daily, weekly and monthly completion, time accuracy, and category/priority distribution, plus your most productive hours, categories that overrun and common delay reasons. Quick Add suggests durations from the time similar work really took. |
-| **Excel export** | An `.xlsx` with Task Summary, Daily Work Log, Productivity Report and a visual Gantt chart, plus Screenshots if you use them. Opens anywhere; no Kynora needed to read it. |
+| **Excel export** | An `.xlsx` with Task Summary, Daily Work Log, Productivity Report and a visual Gantt chart, plus Idle and Screenshots when there are any. Opens anywhere; no Kynora needed to read it. |
 | **Menu bar** | A status item shows what is running right now, lets you start/pause/complete today's tasks, and opens Quick Add or the Daily Review — all without bringing the window forward. |
 
 ---
@@ -90,9 +91,16 @@ name)? The first Kynora launch moves your existing
 identifier changed, macOS asks for notification permission again, and
 *Open Kynora at login* has to be switched on again in Settings.
 
-> The bundle is signed ad-hoc. macOS may ask you to confirm the first launch
-> (right-click → Open). Notifications require the bundle to be signed, which
-> the packaging script does for you.
+> The bundle is signed with a local "Kynora Signing" certificate when your
+> Keychain has one, otherwise ad-hoc (macOS then asks for permissions again
+> after every install). Notifications require a signature; the packaging script
+> adds it.
+
+To give Kynora to someone else, run `./Scripts/dmg.sh` after packaging. It
+writes `build/Kynora-<version>.dmg` with an install guide (in Indonesian). The
+app is not notarized by Apple, so on another Mac the first launch is blocked
+until the user clicks **Open Anyway** in System Settings → Privacy & Security.
+Builds made on an Apple Silicon Mac run on Apple Silicon only.
 
 If reminders never appear, check **System Settings → Notifications → Kynora**;
 macOS remembers a refusal. To verify the whole notification path end to end:
@@ -185,7 +193,7 @@ Sources/
 Tests/
   DomainTests/ PersistenceTests/ ExportTests/ WorkflowTests/
 Scripts/
-  package.sh  test.sh  make-icon.sh
+  package.sh  dmg.sh  release.sh  test.sh  make-icon.sh
 docs/
   ARCHITECTURE.md  TASKS.md  FEATURES.md  done/  screenshots/
 ```

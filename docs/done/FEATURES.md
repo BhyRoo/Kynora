@@ -38,3 +38,4 @@ Rinciannya ada di [TASKS.md](TASKS.md) pada nomor task yang sama.
 | [x] F13 | Tampilan sesuai banner dan logo "K" | T86 |
 | [x] F14 | Screenshot berkala untuk laporan ke atasan | T83 |
 | [x] F15 | Advanced backup: iCloud Drive, Google Drive, atau OneDrive | T84 |
+| [x] F16 | Deteksi idle di Gantt | T87–T90 |

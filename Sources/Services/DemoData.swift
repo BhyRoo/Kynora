@@ -359,6 +359,15 @@ public struct DemoData: Sendable {
             ]
         )
 
+        // Time away during the latest work, one with a note and one without.
+        for (index, session) in sessions.sorted(by: { $0.startedAt < $1.startedAt }).suffix(4).enumerated() {
+            let end = session.endedAt ?? environment.timeSource.now
+            guard end.timeIntervalSince(session.startedAt) >= 15 * 60 else { continue }
+            let start = session.startedAt.addingTimeInterval(5 * 60)
+            extras.idlePeriods.append(IdlePeriod(
+                startedAt: start, endedAt: start.addingTimeInterval(8 * 60), note: index.isMultiple(of: 2) ? nil : "Ambil air minum"
+            ))
+        }
         try await environment.stack.writer.commit(extras)
 
         // Notes attached to a task aren't cascade-deleted by the schema (only

@@ -474,3 +474,31 @@ rujukan seperti "T48" tetap berlaku. T34 masih sebagian, jadi tetap di TASKS.md.
 **Permintaan tambahan yang dikerjakan bersama tahap ini**
 - Backlog: pilih banyak task sekaligus (pilih semua, jadwalkan, ubah prioritas atau kategori, selesaikan, buang ke Trash, pulihkan, hapus permanen).
 - Lonceng dipindah ke sisi paling kanan title bar.
+
+---
+
+## Tahap 11: deteksi idle (F16)
+
+**Keputusan yang dipakai:** total waktu task tidak dikurangi; idle tanpa task tampil di baris "Idle"; meeting yang diterima dikecualikan; ada notifikasi saat kembali; screenshot berhenti selama idle.
+
+### [x] T87. Mendeteksi dan mencatat idle
+- **Dianggap idle:** tidak ada input selama batas di Settings, screen saver, layar terkunci, atau Mac tidur. Waktu mulai dihitung dari input terakhir.
+- **Dicatat** di jam kerja atau selama ada task berjalan, dibagi per hari di tengah malam. Layar terkunci atau tidur dihitung mulai 1 menit.
+- **Hasil:** `IdleTracker` dan `IdleTime` (aturan), `IdleService`, tabel `idle_periods` (schema v13). Ikut di arsip JSON, backup cloud, dan hapus data. Idle dicatat saat Anda kembali, bukan saat masih pergi.
+
+### [x] T88. Setting idle
+- **Hasil:** Settings → Workday → Idle: aktif/nonaktif, batas waktu (5 menit), tanya catatan saat kembali, dan catatan cepat.
+
+### [x] T89. Idle di Gantt dan detail task
+- **Hasil:** bagian abu-abu bergaris di bar Actual (Today dan Today Planning), bisa diklik untuk memberi catatan atau memilih **Not idle**. Detail task menampilkan waktu aktif dan idle serta daftarnya.
+
+### [x] T90. Ringkasan idle
+- **Hasil:** kartu Idle di Today dan Reports per catatan; kolom "Idle (min)" dan sheet "Idle" di Excel. Ringkasan email untuk atasan tidak berisi idle.
+
+---
+
+## Tahap 12: catatan versi rilis
+
+### [x] T91. Melacak versi rilis
+- **Hasil:** `CHANGELOG.md` (bahasa Inggris), `VERSION` sebagai satu-satunya tempat nomor versi dan build, `Scripts/release.sh`, serta nomor versi dan **What's New** di Settings → General.
+- **Keputusan yang dipakai:** GitHub Releases ditunda sampai 1.0.0. Versi 1.0.0 dipakai setelah daftar "Belum dicoba langsung" selesai dicoba.

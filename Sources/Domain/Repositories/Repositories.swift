@@ -269,6 +269,12 @@ public protocol ScreenCaptureRepository: Sendable {
     func stored() async throws -> [ScreenCapture]
 }
 
+public protocol IdleRepository: Sendable {
+    /// Oldest first.
+    func periods(overlapping interval: DateInterval) async throws -> [IdlePeriod]
+    func period(id: IdlePeriodID) async throws -> IdlePeriod?
+}
+
 /// What Kynora saw in the calendars at the last look (see `CalendarDiffer`).
 public protocol CalendarInboxRepository: Sendable {
     func events() async throws -> [SeenEvent]

@@ -129,6 +129,7 @@ public struct SettingsView: View {
                     }
                 }
             }
+            AboutSection()
         }
         .formStyle(.grouped)
     }
@@ -155,6 +156,7 @@ public struct SettingsView: View {
                 MinutesPicker(title: "Focus time", minutes: binding(\.focusMinutes), presets: [25, 50, 90])
                 MinutesPicker(title: "Break", minutes: binding(\.focusBreakMinutes), presets: [0, 5, 10, 15], zeroLabel: "No break")
             }
+            IdleSettingsSection(preferences: binding(\.idle))
             Section("Working days") {
                 HStack(spacing: 4) {
                     ForEach(Weekday.allCases, id: \.self) { weekday in

@@ -133,7 +133,7 @@ struct ReportExportTests {
         #expect(headers == [
             "Task ID", "Task Name", "Category", "Priority", "Status",
             "Planned Start", "Planned End", "Actual Start", "Actual End",
-            "Estimated (min)", "Actual (min)", "Completion %", "Notes",
+            "Estimated (min)", "Actual (min)", "Idle (min)", "Completion %", "Notes",
         ])
         #expect(summary.freezeAt != nil)
         #expect(summary.autoFilter != nil)
@@ -160,8 +160,8 @@ struct ReportExportTests {
 
         let delayedRow = try #require(rows.first { $0.count > 12 && text($0[1]) == "Upgrade staging cluster" })
         #expect(text(delayedRow[4]) == "Overdue")             // derived, not stored
-        #expect(text(delayedRow[12]).contains("Vendor ticket still open"))
-        #expect(text(delayedRow[12]).contains("Carried over 2"))
+        #expect(text(delayedRow[13]).contains("Vendor ticket still open"))
+        #expect(text(delayedRow[13]).contains("Carried over 2"))
         if case let .integer(actual) = delayedRow[10].value {
             #expect(actual == 150)                             // 2h30 of real work
         } else {

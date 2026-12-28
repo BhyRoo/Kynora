@@ -145,11 +145,12 @@ public struct BackupService: Sendable {
         public var habits: [Habit] = []
         public var habitChecks: [HabitCheck] = []
         public var projects: [Project] = []
+        public var idlePeriods: [IdlePeriod] = []
 
         enum CodingKeys: String, CodingKey {
             case version, exportedAt, categories, tasks, sessions, events, notes, plans, templates
             case reminders, attachments, settings, decisions
-            case checklist, habits, habitChecks, projects
+            case checklist, habits, habitChecks, projects, idlePeriods
         }
 
         public init(
@@ -201,6 +202,7 @@ public struct BackupService: Sendable {
             habits = try container.decodeIfPresent([Habit].self, forKey: .habits) ?? []
             habitChecks = try container.decodeIfPresent([HabitCheck].self, forKey: .habitChecks) ?? []
             projects = try container.decodeIfPresent([Project].self, forKey: .projects) ?? []
+            idlePeriods = try container.decodeIfPresent([IdlePeriod].self, forKey: .idlePeriods) ?? []
         }
     }
 
@@ -239,6 +241,7 @@ public struct BackupService: Sendable {
         archive.habits = try await HabitStore.fetch(database, "ORDER BY position, id")
         archive.habitChecks = try await HabitCheckTable.fetch(database, "ORDER BY day, habit_id")
         archive.projects = try await ProjectStore.fetch(database, "ORDER BY created_at, id")
+        archive.idlePeriods = try await IdleStore.fetch(database, "ORDER BY started_at, id")
         return try Self.encodeArchive(archive)
     }
 
@@ -337,6 +340,7 @@ public struct BackupService: Sendable {
         let habitIDs = Set(archive.habits.map(\.id)).union(try await existingIDs(HabitStore.self, archive.habitChecks.map(\.habitID)))
         statements += try archive.habits.map(HabitStore.upsertStatement)
         statements += try archive.habitChecks.filter { habitIDs.contains($0.habitID) }.map(HabitCheckTable.upsertStatement)
+        statements += try archive.idlePeriods.map(IdleStore.upsertStatement)
         if let settings = archive.settings {
             statements.append(try SettingsStore.upsert(settings))
         }

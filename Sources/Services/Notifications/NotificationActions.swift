@@ -14,6 +14,7 @@ public enum NotificationAction: String, CaseIterable, Sendable {
     case snooze
     case moveToTomorrow
     case join
+    case addNote
 
     var title: String {
         switch self {
@@ -26,11 +27,12 @@ public enum NotificationAction: String, CaseIterable, Sendable {
         case .snooze: String(localized: "Snooze")
         case .moveToTomorrow: String(localized: "Move to tomorrow")
         case .join: String(localized: "Join")
+        case .addNote: String(localized: "Add note")
         }
     }
 
     /// Actions that show something bring Kynora forward; the rest work quietly.
-    var opensApp: Bool { self == .planNow || self == .review }
+    var opensApp: Bool { self == .planNow || self == .review || self == .addNote }
 }
 
 /// Which set of buttons a notification offers. Start and Complete never
@@ -53,6 +55,8 @@ public enum NotificationCategory: String, CaseIterable, Sendable {
     case meetingWithoutLink
     /// Changes in the calendar; opens the bell.
     case incoming
+    /// Back after idle time; opens its note.
+    case idle
 
     public var actions: [NotificationAction] {
         switch self {
@@ -61,6 +65,7 @@ public enum NotificationCategory: String, CaseIterable, Sendable {
         case .meetingWithoutLink: [.snooze]
         case .planning: [.planNow, .snooze]
         case .review: [.review]
+        case .idle: [.addNote]
         case .taskStart: [.start, .snooze]
         case .missedStart: [.start, .snooze, .moveToTomorrow]
         case .overEstimate: [.complete, .pause, .keepGoing]
